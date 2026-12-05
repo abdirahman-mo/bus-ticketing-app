@@ -10,8 +10,6 @@ interface TicketRow {
   SeatNumber: number;
 }
 
-export const dynamic = "force-dynamic";
-
 export default async function HomePage() {
   let tickets: TicketRow[] = [];
   let dbError = "";
