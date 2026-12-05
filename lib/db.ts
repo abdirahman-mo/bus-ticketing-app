@@ -1,21 +1,16 @@
-import sql from "mssql";
+import { Pool } from "pg";
 
-const config: sql.config = {
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  server: process.env.DB_SERVER || "",
-  database: process.env.DB_NAME || "TicketingSystemDB",
-  port: Number(process.env.DB_PORT || 1433),
-  options: {
-    encrypt: true,
-    trustServerCertificate: false,
-  },
-};
+let pool: Pool | null = null;
 
-let pool: sql.ConnectionPool | null = null;
-
-export async function getDbPool(): Promise<sql.ConnectionPool> {
-  if (pool) return pool;
-  pool = await sql.connect(config);
+export function getDbPool(): Pool {
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is not set");
+  }
+  if (!pool) {
+    pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: { rejectUnauthorized: false },
+    });
+  }
   return pool;
 }

@@ -11,6 +11,7 @@
   "dependencies": {
     "mssql": "^12.8.4",
     "next": "16.5.0",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -18,6 +19,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@types/mssql": "^12.3.2",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

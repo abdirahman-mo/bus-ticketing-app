@@ -1,13 +1,13 @@
 import { getDbPool } from "@/lib/db";
 
 interface TicketRow {
-  TicketID: number;
-  DepartureCity: string;
-  DestinationCity: string;
-  DepartureDateTime: string;
-  ArrivalDateTime: string;
-  Price: number;
-  SeatNumber: number;
+  ticket_id: number;
+  departure_city: string;
+  destination_city: string;
+  departure_datetime: string;
+  arrival_datetime: string;
+  price: number;
+  seat_number: number;
 }
 
 export default async function HomePage() {
@@ -15,20 +15,21 @@ export default async function HomePage() {
   let dbError = "";
 
   try {
-    const pool = await getDbPool();
-    const result = await pool.request().query<TicketRow>(`
-      SELECT TOP 20
-        TicketID,
-        DepartureCity,
-        DestinationCity,
-        DepartureDateTime,
-        ArrivalDateTime,
-        Price,
-        SeatNumber
-      FROM Ticket
-      ORDER BY DepartureDateTime ASC
+    const pool = getDbPool();
+    const result = await pool.query<TicketRow>(`
+      SELECT
+        ticket_id,
+        departure_city,
+        destination_city,
+        departure_datetime,
+        arrival_datetime,
+        price,
+        seat_number
+      FROM ticket
+      ORDER BY departure_datetime ASC
+      LIMIT 20
     `);
-    tickets = result.recordset;
+    tickets = result.rows;
   } catch (err) {
     dbError = err instanceof Error ? err.message : "Database connection failed";
   }
@@ -38,7 +39,7 @@ export default async function HomePage() {
       <div className="mx-auto max-w-4xl">
         <h1 className="text-3xl font-bold">Bus Ticketing System</h1>
         <p className="mt-1 text-sm text-slate-600">
-          TicketingSystemDB Live Schedules
+          Live Schedules Powered by Neon
         </p>
 
         {dbError ? (
@@ -63,18 +64,18 @@ export default async function HomePage() {
               </thead>
               <tbody>
                 {tickets.map((t) => (
-                  <tr key={t.TicketID} className="border-b last:border-0">
+                  <tr key={t.ticket_id} className="border-b last:border-0">
                     <td className="p-3 font-medium">
-                      {t.DepartureCity} → {t.DestinationCity}
+                      {t.departure_city} → {t.destination_city}
                     </td>
                     <td className="p-3">
-                      {new Date(t.DepartureDateTime).toLocaleString()}
+                      {new Date(t.departure_datetime).toLocaleString()}
                     </td>
                     <td className="p-3">
-                      {new Date(t.ArrivalDateTime).toLocaleString()}
+                      {new Date(t.arrival_datetime).toLocaleString()}
                     </td>
-                    <td className="p-3">#{t.SeatNumber}</td>
-                    <td className="p-3">{t.Price}</td>
+                    <td className="p-3">#{t.seat_number}</td>
+                    <td className="p-3">{t.price}</td>
                   </tr>
                 ))}
               </tbody>
