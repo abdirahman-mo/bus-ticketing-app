@@ -1,63 +1,70 @@
-import { Suspense } from "react";
+﻿import { Suspense } from "react";
 import { getDbPool } from "@/lib/db";
+import { BusModal } from "./BusModal";
+import { deleteBusAction } from "./actions";
 
 interface BusRow {
-  bus_id: number;
-  bus_code: string;
   bus_name: string;
   total_seats: number;
-  status: string;
-  trip_count: number;
+  amenities: string | null;
+  status: string | null;
 }
 
 async function BusesTable() {
   const pool = getDbPool();
-
-  const busesRes = await pool.query<BusRow>(
-    "SELECT " +
-      "b.bus_id, " +
-      "b.bus_code, " +
-      "b.bus_name, " +
-      "b.total_seats, " +
-      "b.status, " +
-      "COUNT(t.trip_id)::int AS trip_count " +
-      "FROM bus b " +
-      "LEFT JOIN trip t ON t.bus_id = b.bus_id " +
-      "GROUP BY b.bus_id, b.bus_code, b.bus_name, b.total_seats, b.status " +
-      "ORDER BY b.bus_id ASC"
+  const res = await pool.query<BusRow>(
+    "SELECT bus_name, total_seats, amenities, status FROM bus ORDER BY bus_name ASC"
   );
 
-  const buses = busesRes.rows;
-
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="overflow-x-auto rounded border border-slate-200 bg-white shadow-sm">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-zinc-200 bg-zinc-50 text-xs uppercase text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950">
+        <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-600">
           <tr>
-            <th className="px-4 py-3">ID</th>
-            <th className="px-4 py-3">Code</th>
+            <th className="px-4 py-3">#</th>
             <th className="px-4 py-3">Bus Name</th>
             <th className="px-4 py-3">Total Seats</th>
+            <th className="px-4 py-3">Amenities</th>
             <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">Assigned Trips</th>
+            <th className="px-4 py-3">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-          {buses.length === 0 ? (
+        <tbody className="divide-y divide-slate-200">
+          {res.rows.length === 0 ? (
             <tr>
-              <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
-                No buses found in the database yet.
+              <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                No buses found. Click Add Bus Details + to add one.
               </td>
             </tr>
           ) : (
-            buses.map((bus) => (
-              <tr key={bus.bus_id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
-                <td className="px-4 py-3 font-medium">#{bus.bus_id}</td>
-                <td className="px-4 py-3 font-mono text-xs font-semibold">{bus.bus_code}</td>
-                <td className="px-4 py-3 font-medium">{bus.bus_name}</td>
-                <td className="px-4 py-3">{String(bus.total_seats) + " seats"}</td>
-                <td className="px-4 py-3">{bus.status}</td>
-                <td className="px-4 py-3">{bus.trip_count}</td>
+            res.rows.map((bus, idx) => (
+              <tr key={bus.bus_name + "-" + String(idx)} className="hover:bg-slate-50">
+                <td className="px-4 py-3 font-medium">{idx + 1}</td>
+                <td className="px-4 py-3 font-semibold text-slate-800">{bus.bus_name}</td>
+                <td className="px-4 py-3">{bus.total_seats} seats</td>
+                <td className="px-4 py-3 text-slate-600">{bus.amenities || "Standard"}</td>
+                <td className="px-4 py-3">
+                  <span
+                    className={
+                      (bus.status || "").toLowerCase() === "active"
+                        ? "rounded bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800"
+                        : "rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"
+                    }
+                  >
+                    {bus.status || "Active"}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <form action={deleteBusAction} className="inline">
+                    <input type="hidden" name="bus_name" value={bus.bus_name} />
+                    <button
+                      type="submit"
+                      className="rounded bg-[#DC3545] px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                    >
+                      DELETE
+                    </button>
+                  </form>
+                </td>
               </tr>
             ))
           )}
@@ -69,23 +76,22 @@ async function BusesTable() {
 
 export default function BusesPage() {
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Buses &amp; Fleet</h1>
-        <p className="text-sm text-zinc-500">
-          Fleet units, seat capacities, operational status, and assigned trips.
-        </p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <h1 className="text-xl font-bold text-slate-800">Bus Status</h1>
+        <BusModal />
       </div>
 
       <Suspense
         fallback={
-          <div className="rounded-xl border border-zinc-200 bg-white p-6 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="rounded border border-slate-200 bg-white p-6 text-sm text-slate-500">
             Loading buses...
           </div>
         }
       >
         <BusesTable />
       </Suspense>
-    </main>
+    </div>
   );
 }
+
