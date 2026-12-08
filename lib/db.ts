@@ -1,16 +1,22 @@
 import { Pool } from "pg";
 
-let pool: Pool | null = null;
+declare global {
+  var __dbPool: Pool | undefined;
+}
 
 export function getDbPool(): Pool {
-  if (!process.env.DATABASE_URL) {
-    throw new Error("DATABASE_URL is not set");
-  }
-  if (!pool) {
-    pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+  if (!globalThis.__dbPool) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) {
+      throw new Error("DATABASE_URL is not set");
+    }
+
+    globalThis.__dbPool = new Pool({
+      connectionString,
       ssl: { rejectUnauthorized: false },
     });
   }
-  return pool;
+
+  return globalThis.__dbPool;
 }
+
